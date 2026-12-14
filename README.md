@@ -1,47 +1,35 @@
-# Ansible Linux Hardening
+﻿# Ansible Linux Hardening
 
-J'ai réalisé ce projet pour apprendre à automatiser la sécurisation d'un serveur Linux avec Ansible.
+Projet de sécurisation automatisée d'une machine virtuelle Debian 13.
 
-## Environnement
+## Mon environnement
 
-- Debian 13
-- VirtualBox
-- Ubuntu WSL2
-- Ansible
-- SSH
+J'ai utilisé Ubuntu sous WSL2 comme contrôleur Ansible et une VM Debian sous VirtualBox comme serveur.
 
-## Configuration
+La communication entre les deux machines se fait par SSH.
 
-Le projet comprend plusieurs playbooks permettant de configurer :
+## Playbooks
 
-- L'authentification SSH par clé
-- La désactivation de la connexion SSH en root
-- La désactivation de l'authentification SSH par mot de passe
-- Le pare-feu UFW
-- Fail2ban
+- hardening.yml : sécurisation de SSH
+- firewall.yml : configuration de UFW et Fail2ban
+- site.yml : déploiement complet
+- verify.yml : vérification de la configuration
 
 ## Utilisation
 
-Le serveur de test doit être accessible par SSH avec une clé et un utilisateur disposant des droits sudo.
+Le serveur de test doit porter le nom ansible-lab. Il doit être accessible par clé SSH avec un utilisateur disposant des droits sudo.
 
-Ansible doit être installé avec la collection community.general.
+Ansible et la collection community.general doivent être installés.
 
-Adapter le fichier inventory.example.ini à son environnement et le copier sous le nom inventory.ini.
+Adapter inventory.example.ini puis le copier sous le nom inventory.ini.
 
     ansible-playbook -i inventory.ini site.yml -K
-
-Pour vérifier la configuration :
-
     ansible-playbook -i inventory.ini verify.yml -K
 
-## Tests
+## Retour sur le projet
 
-J'ai testé les playbooks sur une machine virtuelle Debian dédiée.
+J'ai rencontré une difficulté avec l'authentification SSH par clé. Le chargement de ma clé dans ssh-agent m'a permis de résoudre le problème.
 
-J'ai ensuite relancé la configuration pour vérifier qu'Ansible ne modifiait pas inutilement le serveur.
+Après le déploiement, j'ai relancé les playbooks et vérifié qu'aucune modification supplémentaire n'était nécessaire.
 
-## Ce que j'ai appris
-
-Ce projet m'a permis de découvrir Ansible, les playbooks YAML, le durcissement Linux et l'idempotence.
-
-Il s'agit d'un projet d'apprentissage et non d'un audit de conformité complet.
+Les résultats sont disponibles dans docs/tests.md.
