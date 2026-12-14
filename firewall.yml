@@ -1,0 +1,72 @@
+---
+- name: Configure firewall and intrusion prevention
+  hosts: lab
+  become: true
+
+  tasks:
+    - name: Verify the target machine
+      ansible.builtin.assert:
+        that:
+          - ansible_os_family == "Debian"
+          - ansible_hostname == "ansible-lab"
+
+    - name: Install security packages
+      ansible.builtin.apt:
+        name:
+          - ufw
+          - fail2ban
+          - python3-systemd
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Allow SSH
+      community.general.ufw:
+        rule: allow
+        port: '22'
+        proto: tcp
+
+    - name: Deny incoming traffic by default
+      community.general.ufw:
+        policy: deny
+        direction: incoming
+
+    - name: Allow outgoing traffic by default
+      community.general.ufw:
+        policy: allow
+        direction: outgoing
+
+    - name: Enable the firewall
+      community.general.ufw:
+        state: enabled
+
+    - name: Configure Fail2ban for SSH
+      ansible.builtin.copy:
+        dest: /etc/fail2ban/jail.d/ansible-sshd.local
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          [sshd]
+          enabled = true
+          backend = systemd
+          maxretry = 5
+          findtime = 10m
+          bantime = 10m
+      notify: Restart Fail2ban
+
+    - name: Verify Fail2ban configuration
+      ansible.builtin.command: fail2ban-client -t
+      changed_when: false
+
+    - name: Enable Fail2ban
+      ansible.builtin.service:
+        name: fail2ban
+        enabled: true
+        state: started
+
+  handlers:
+    - name: Restart Fail2ban
+      ansible.builtin.service:
+        name: fail2ban
+        state: restarted

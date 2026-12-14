@@ -1,0 +1,38 @@
+---
+- name: Basic Linux hardening
+  hosts: lab
+  become: true
+
+  tasks:
+    - name: Verify the target machine
+      ansible.builtin.assert:
+        that:
+          - ansible_os_family == "Debian"
+          - ansible_hostname == "ansible-lab"
+
+    - name: Configure SSH security
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/00-ansible-hardening.conf
+        owner: root
+        group: root
+        mode: '0644'
+        backup: true
+        validate: /usr/sbin/sshd -t -f %s
+        content: |
+          PermitRootLogin no
+          PasswordAuthentication no
+          PubkeyAuthentication yes
+          KbdInteractiveAuthentication no
+          X11Forwarding no
+          MaxAuthTries 4
+      notify: Reload SSH
+
+    - name: Verify SSH configuration
+      ansible.builtin.command: /usr/sbin/sshd -t
+      changed_when: false
+
+  handlers:
+    - name: Reload SSH
+      ansible.builtin.service:
+        name: ssh
+        state: reloaded

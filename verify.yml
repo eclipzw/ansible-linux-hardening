@@ -1,0 +1,44 @@
+---
+- name: Verify Linux hardening
+  hosts: lab
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Read effective SSH configuration
+      ansible.builtin.command: /usr/sbin/sshd -T
+      register: ssh_config
+      changed_when: false
+
+    - name: Verify SSH security settings
+      ansible.builtin.assert:
+        that:
+          - "'permitrootlogin no' in ssh_config.stdout_lines"
+          - "'passwordauthentication no' in ssh_config.stdout_lines"
+          - "'pubkeyauthentication yes' in ssh_config.stdout_lines"
+
+    - name: Read firewall configuration
+      ansible.builtin.command: ufw status verbose
+      register: firewall_status
+      changed_when: false
+
+    - name: Verify firewall settings
+      ansible.builtin.assert:
+        that:
+          - "'Status: active' in firewall_status.stdout"
+          - "'deny (incoming)' in firewall_status.stdout"
+          - firewall_status.stdout is search('(?m)^22/tcp +ALLOW IN')
+
+    - name: Check Fail2ban SSH jail
+      ansible.builtin.command: fail2ban-client status sshd
+      changed_when: false
+
+    - name: Check Fail2ban retry limit
+      ansible.builtin.command: fail2ban-client get sshd maxretry
+      register: retry_limit
+      changed_when: false
+
+    - name: Verify retry limit
+      ansible.builtin.assert:
+        that:
+          - retry_limit.stdout | trim == "5"
